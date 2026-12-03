@@ -1,0 +1,16 @@
+.agents/
+.claude/
+.github/
+api/pages/
+dist/
+docs/
+lib/
+node_modules/
+scripts/
+tests/
+tmp/
+wiki/
+coverage/
+.env
+.env.*
+junit.xml

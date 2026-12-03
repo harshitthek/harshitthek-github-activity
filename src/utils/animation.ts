@@ -2,7 +2,7 @@
 // (@keyframes in an injected <style>) — no JS — because the cards are embedded in
 // READMEs through GitHub's camo proxy, which strips <script> but renders CSS
 // animations. The animation is applied by post-processing the finished SVG
-// string (see api/utils/handle-card.ts) so no card generator needs to know about
+// string (see src/server/handle-card.ts) so no card generator needs to know about
 // it.
 //
 // Targeting model: the background rect (a direct `<rect>` child of `.gpsc-root`)

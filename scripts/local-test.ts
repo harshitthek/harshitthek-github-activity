@@ -33,7 +33,7 @@ import {ThemeMap} from '../src/const/theme';
 import {OUTPUT_PATH, generatePreviewMarkdown} from '../src/utils/file-writer';
 import {translateLanguage} from '../src/utils/translator';
 import {normalizeTimeZone} from '../src/utils/time-zone';
-import {getErrorMsgCard} from '../api/utils/error-card';
+import {getErrorMsgCard} from '../src/server/error-card';
 
 const ORG_PRODUCTIVE_TIME_MSG =
     'The Productive Time card is not available for organization accounts. This card relies on per-user contribution data that GitHub does not expose at the organization level.';

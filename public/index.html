@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GitHub Activity | Harshit Sharma</title>
+    <link rel="stylesheet" href="/activity.css">
+    <script src="/activity.js" defer></script>
+</head>
+<body>
+    <header class="page-heading">
+        <div>
+            <h1>GitHub Activity</h1>
+            <p>Customize a card, preview it, and copy the embed for your README.</p>
+        </div>
+        <a href="https://github.com/harshitthek">@harshitthek on GitHub <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main id="customize">
+        <nav class="cards" aria-label="Activity cards">
+            <button type="button" data-card="stats" data-label="GitHub stats" data-api="/api/cards/stats">Stats</button>
+            <button type="button" data-card="streak" data-label="GitHub contribution streak" data-api="/api/cards/streak" aria-pressed="true">Streak</button>
+            <button type="button" data-card="profile-details" data-label="GitHub contribution history" data-api="/api/cards/profile-details">Contributions</button>
+            <button type="button" data-card="repos-per-language" data-label="Languages by repo" data-api="/api/cards/repos-per-language">Languages</button>
+            <button type="button" data-card="productive-time" data-label="Productive time" data-api="/api/cards/productive-time">Productive time</button>
+            <button type="button" data-card="trophies" data-label="GitHub trophies" data-api="/api/cards/trophies">Trophies</button>
+        </nav>
+
+        <div class="workspace">
+            <form id="settings" class="panel">
+                <h2>Appearance</h2>
+                <label for="theme">Theme</label>
+                <select id="theme" name="theme">
+                    <option value="tokyonight">Tokyo Night</option>
+                    <option value="github_dark">GitHub Dark</option>
+                    <option value="github">GitHub Light</option>
+                    <option value="radical">Radical</option>
+                    <option value="transparent">Transparent</option>
+                </select>
+
+                <details>
+                    <summary>Custom colors</summary>
+                    <div class="color-options">
+                        <label><input type="checkbox" data-enable="title_color"> Title</label>
+                        <input type="color" name="title_color" value="#70a5fd" aria-label="Title color" disabled>
+                        <label><input type="checkbox" data-enable="text_color"> Text</label>
+                        <input type="color" name="text_color" value="#38bdae" aria-label="Text color" disabled>
+                        <label><input type="checkbox" data-enable="bg_color"> Background</label>
+                        <input type="color" name="bg_color" value="#1a1b27" aria-label="Background color" disabled>
+                        <label><input type="checkbox" data-enable="chart_color"> Accent</label>
+                        <input type="color" name="chart_color" value="#bf91f3" aria-label="Accent color" disabled>
+                    </div>
+                </details>
+
+                <fieldset data-options="stats" hidden disabled>
+                    <legend>Stats options</legend>
+                    <label class="check"><input type="checkbox" name="hide_logo" value="true"> Hide GitHub logo</label>
+                </fieldset>
+                <fieldset data-options="streak">
+                    <legend>Streak options</legend>
+                    <label class="check"><input type="checkbox" name="hide_border" value="true" checked> Hide border</label>
+                    <div class="color-options">
+                        <label><input type="checkbox" data-enable="ring_color"> Ring</label>
+                        <input type="color" name="ring_color" value="#70a5fd" aria-label="Ring color" disabled>
+                        <label><input type="checkbox" data-enable="fire_color"> Flame</label>
+                        <input type="color" name="fire_color" value="#70a5fd" aria-label="Flame color" disabled>
+                    </div>
+                </fieldset>
+                <fieldset data-options="profile-details" hidden disabled>
+                    <legend>Contributions options</legend>
+                    <label for="display-name">Display name</label>
+                    <input id="display-name" name="name" type="text" maxlength="32" placeholder="GitHub name">
+                </fieldset>
+                <fieldset data-options="repos-per-language" hidden disabled>
+                    <legend>Language options</legend>
+                    <label for="exclude-languages">Exclude languages</label>
+                    <input id="exclude-languages" name="exclude" type="text" maxlength="160" placeholder="Example: HTML, CSS">
+                </fieldset>
+                <fieldset data-options="productive-time" hidden disabled>
+                    <legend>Productive-time options</legend>
+                    <label for="time-zone">Time zone</label>
+                    <input id="time-zone" name="timeZone" type="text" list="time-zones" value="Asia/Kolkata" maxlength="70" required>
+                    <datalist id="time-zones">
+                        <option value="Asia/Kolkata"></option>
+                        <option value="America/New_York"></option>
+                        <option value="Europe/London"></option>
+                        <option value="UTC"></option>
+                    </datalist>
+                </fieldset>
+                <fieldset data-options="trophies" hidden disabled>
+                    <legend>Trophy options</legend>
+                    <div class="number-options">
+                        <label>Rows <input name="row" type="number" min="1" max="8" value="1"></label>
+                        <label>Columns <input name="column" type="number" min="1" max="8" value="8"></label>
+                    </div>
+                    <label class="check"><input type="checkbox" name="no-frame" value="true" checked> Hide trophy frames</label>
+                    <label class="check"><input type="checkbox" name="no-bg" value="true" checked> Transparent trophies</label>
+                    <label for="trophy-filter">Filter trophies</label>
+                    <input id="trophy-filter" name="title" type="text" maxlength="120" placeholder="Example: Commit, -PR">
+                </fieldset>
+
+                <div class="actions">
+                    <button type="submit" class="primary">Update preview</button>
+                    <button type="button" id="reset-settings">Reset</button>
+                </div>
+            </form>
+
+            <section id="preview" class="panel preview" aria-labelledby="preview-title">
+                <div class="preview-heading">
+                    <h2 id="preview-title">Streak preview</h2>
+                    <a id="open-svg" href="/api/cards/streak?theme=tokyonight&amp;hide_border=true">Open SVG <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="preview-canvas">
+                    <img id="preview-image" alt="GitHub contribution streak" src="/api/cards/streak?theme=tokyonight&amp;hide_border=true">
+                </div>
+                <p id="preview-status" role="status"></p>
+                <div class="embed-bar">
+                    <label for="embed-format">Embed format</label>
+                    <select id="embed-format">
+                        <option value="html">GitHub HTML</option>
+                        <option value="markdown">Markdown</option>
+                        <option value="url">Image URL</option>
+                    </select>
+                    <button id="copy" type="button" class="primary">Copy embed</button>
+                </div>
+                <textarea id="embed-code" rows="3" readonly aria-label="Embed code"></textarea>
+                <p id="copy-status" role="status"></p>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import {reportUnexpectedError} from '../../api/utils/error-reporter';
+import {reportUnexpectedError} from '../../src/server/error-reporter';
 import * as Sentry from '@sentry/node';
 
 jest.mock('@sentry/node', () => ({
@@ -107,7 +107,7 @@ describe('shipErrorRecord (Axiom ingest)', () => {
     });
 
     it('is a no-op without AXIOM_TOKEN/AXIOM_DATASET', async () => {
-        const {shipErrorRecord} = require('../../api/utils/error-reporter');
+        const {shipErrorRecord} = require('../../src/server/error-reporter');
         await shipErrorRecord(new Error('boom'), 'stats_card', 'u', 'rate_limited');
         expect(fetchSpy).not.toHaveBeenCalled();
     });
@@ -115,7 +115,7 @@ describe('shipErrorRecord (Axiom ingest)', () => {
     it('ships a structured record for EVERY error class (unlike Sentry)', async () => {
         process.env.AXIOM_TOKEN = 'xaat-test';
         process.env.AXIOM_DATASET = 'card-errors';
-        const {shipErrorRecord} = require('../../api/utils/error-reporter');
+        const {shipErrorRecord} = require('../../src/server/error-reporter');
         await shipErrorRecord(
             new Error('API rate limit already exceeded for user ID 1.'),
             'stats_card',
@@ -137,7 +137,7 @@ describe('shipErrorRecord (Axiom ingest)', () => {
         process.env.AXIOM_TOKEN = 'xaat-test';
         process.env.AXIOM_DATASET = 'card-errors';
         fetchSpy.mockRejectedValueOnce(new Error('axiom down'));
-        const {shipErrorRecord} = require('../../api/utils/error-reporter');
+        const {shipErrorRecord} = require('../../src/server/error-reporter');
         await expect(shipErrorRecord(new Error('x'), 'stats_card', 'u', 'other')).resolves.toBeUndefined();
     });
 });

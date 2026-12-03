@@ -1,5 +1,5 @@
 import {dispatchMostCommitLanguageSVG} from '../../src/utils/owner-dispatch';
-import {handleCard} from '../utils/handle-card';
+import {handleCard} from '../../src/server/handle-card';
 import {parseExcludeLanguages} from '../../src/utils/translator';
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 

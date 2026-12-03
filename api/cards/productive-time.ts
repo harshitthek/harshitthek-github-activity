@@ -1,8 +1,8 @@
 import {getProductiveTimeSVGWithThemeName} from '../../src/cards/productive-time-card';
 import {getOwnerType} from '../../src/github-api/owner-type';
 import {normalizeTimeZone} from '../../src/utils/time-zone';
-import {getErrorMsgCard} from '../utils/error-card';
-import {handleCard} from '../utils/handle-card';
+import {getErrorMsgCard} from '../../src/server/error-card';
+import {handleCard} from '../../src/server/handle-card';
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 
 const ORG_NOT_SUPPORTED =

@@ -5,7 +5,7 @@ import {
     getGitHubTokenSlots,
     getGitHubTokenNameAt,
     getGitHubTokenAt
-} from '../../api/utils/github-token-updater';
+} from '../../src/server/github-token-updater';
 
 describe('getGitHubToken', () => {
     const original = {...process.env};
@@ -54,6 +54,16 @@ describe('getGitHubTokenCount', () => {
     it('counts the bare GITHUB_TOKEN as index 0', () => {
         process.env.GITHUB_TOKEN = 'tok0';
         expect(getGitHubTokenCount()).toBe(1);
+    });
+
+    it('resolves and counts a custom primary secret name without changing numbered slots', () => {
+        process.env.ACTIVITY_GITHUB_TOKEN_ENV = 'GitHubActivityCards';
+        process.env.GitHubActivityCards = 'custom-token';
+        process.env.GITHUB_TOKEN_1 = 'tok1';
+        expect(getGitHubTokenName(0)).toBe('GitHubActivityCards');
+        expect(getGitHubToken(0)).toBe('custom-token');
+        expect(getGitHubToken(1)).toBe('tok1');
+        expect(getGitHubTokenCount()).toBe(2);
     });
 
     it('counts GITHUB_TOKEN plus numbered tokens (the production shape)', () => {

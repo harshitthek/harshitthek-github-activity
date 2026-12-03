@@ -1,5 +1,6 @@
-import {handleCard, redactBackingAccount, tokenPoolStartIndex} from '../../api/utils/handle-card';
-import {__resetGitHubAppTokenCacheForTests} from '../../api/utils/github-app-token';
+import {handleCard, redactBackingAccount, tokenPoolStartIndex} from '../../src/server/handle-card';
+import {__resetGitHubAppTokenCacheForTests} from '../../src/server/github-app-token';
+import {reportUnexpectedError} from '../../src/server/error-reporter';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import type {VercelRequest, VercelResponse} from '@vercel/node';
@@ -8,7 +9,7 @@ jest.mock('../../src/utils/analytics', () => ({
     sendAnalytics: jest.fn().mockResolvedValue(undefined),
     resolveSource: jest.fn().mockReturnValue('other')
 }));
-jest.mock('../../api/utils/error-reporter', () => ({
+jest.mock('../../src/server/error-reporter', () => ({
     reportUnexpectedError: jest.fn().mockResolvedValue(undefined),
     shipErrorRecord: jest.fn().mockResolvedValue(undefined)
 }));
@@ -126,6 +127,16 @@ describe('handleCard token rotation', () => {
         expect(res.body).not.toContain('12345');
     });
 
+    it('keeps an auth failure when another slot is rate limited', async () => {
+        const authError = Object.assign(new Error('Bad credentials'), {response: {status: 401}});
+        const render = jest.fn().mockRejectedValueOnce(authError).mockRejectedValueOnce(rateLimitError());
+        const res = makeRes();
+        await handleCard(makeReq('octocat'), res, 'test_card', render);
+        expect(render).toHaveBeenCalledTimes(2);
+        expect(res.body).toContain('temporarily unavailable');
+        expect(reportUnexpectedError).toHaveBeenCalledWith(authError, 'test_card', 'octocat', 'unavailable');
+    });
+
     it('does not rotate on non-rotatable errors and never leaks the account id', async () => {
         const err: any = new Error('boom for user ID 98765');
         const render = jest.fn().mockRejectedValue(err);
@@ -199,16 +210,15 @@ describe('handleCard with a GitHub App slot', () => {
         expect(res.body).toContain('<svg');
     });
 
-    it('counts the App slot in the exhaustion lap', async () => {
+    it('counts the App slot and preserves its mint failure if the PATs are rate limited', async () => {
         const err: any = new Error('API rate limit exceeded');
         err.isRateLimit = true;
         const render = jest.fn().mockRejectedValue(err);
         const res = makeRes();
         await handleCard(makeReq(appPinnedUser), res, 'test_card', render);
 
-        // App mint fails (1 acquisition attempt, no render) + 2 PAT renders
-        // rate-limited = one full lap of 3 slots, then the rate-limited card.
+        // The App mint fails before rendering. Both PATs then exhaust their quota.
         expect(render).toHaveBeenCalledTimes(2);
-        expect(res.body).toContain('rate limited');
+        expect(res.body).toContain('temporarily unavailable');
     });
 });

@@ -1,5 +1,8 @@
-// s-maxage 48h: cards change slowly and the CDN hit rate directly drives the
-// free-tier budget (every CDN miss is a function invocation plus Redis
-// commands). Browsers/camo still refresh every 4h; SWR keeps a week of
-// serve-stale-while-refreshing on top.
-export const CONST_CACHE_CONTROL = 'public, max-age=14400, s-maxage=172800, stale-while-revalidate=604800';
+const configuredSeconds = Number(process.env.ACTIVITY_CACHE_SECONDS);
+export const ACTIVITY_CACHE_SECONDS =
+    Number.isInteger(configuredSeconds) && configuredSeconds >= 60 && configuredSeconds <= 3600
+        ? configuredSeconds
+        : 300;
+
+export const CONST_CACHE_CONTROL = 'public, max-age=60, must-revalidate';
+export const ACTIVITY_CDN_CACHE_CONTROL = `public, s-maxage=${ACTIVITY_CACHE_SECONDS}, stale-while-revalidate=60, stale-if-error=3600`;

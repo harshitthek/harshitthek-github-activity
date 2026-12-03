@@ -2,11 +2,11 @@ import {getGitHubTokenAt, getGitHubTokenSlots, getGitHubTokenNameAt} from './git
 import {getErrorMsgCard} from './error-card';
 import {reportUnexpectedError, shipErrorRecord} from './error-reporter';
 import {waitUntil} from '@vercel/functions';
-import {sendAnalytics, resolveSource} from '../../src/utils/analytics';
-import {runWithCacheStats, runWithRequestClock} from '../../src/utils/data-cache';
-import {CONST_CACHE_CONTROL} from '../../src/const/cache';
-import {resolveThemeName, parseThemeColorOverride, ThemeColorOverride} from '../../src/const/theme';
-import {parseAnimation, applyAnimation} from '../../src/utils/animation';
+import {sendAnalytics, resolveSource} from '../utils/analytics';
+import {runWithCacheStats, runWithRequestClock} from '../utils/data-cache';
+import {ACTIVITY_CDN_CACHE_CONTROL, CONST_CACHE_CONTROL} from '../const/cache';
+import {resolveThemeName, parseThemeColorOverride, ThemeColorOverride} from '../const/theme';
+import {parseAnimation, applyAnimation} from '../utils/animation';
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 
 // A card renderer receives the already-validated username, the resolved theme
@@ -26,6 +26,10 @@ export type CardRenderer = (
 function isRotatableError(err: any): boolean {
     const status = err?.response?.status;
     return status === 401 || status === 403 || status === 429 || err?.isRateLimit === true;
+}
+
+function isRateLimitError(err: any): boolean {
+    return err?.isRateLimit === true || err?.response?.status === 429 || /rate limit/i.test(String(err?.message ?? ''));
 }
 
 // GitHub's rate-limit errors name the account behind the token ("API rate
@@ -59,15 +63,7 @@ function classifyError(err: any): {type: string; message: string} {
     const status = err?.response?.status;
     // Rate limited: only on explicit evidence (429, our GraphQL isRateLimit flag, or
     // message text). Note 403 alone is NOT rate limiting — it's usually auth/permission.
-    // "No more GITHUB_TOKEN" means rotation ran out because EVERY token was rate
-    // limited — the honest card message is "try again in a few minutes", not a
-    // generic unavailable (94% of an observed production error wave was this).
-    if (
-        err?.isRateLimit === true ||
-        status === 429 ||
-        raw.includes('rate limit') ||
-        raw.includes('no more github_token')
-    ) {
+    if (isRateLimitError(err)) {
         return {
             type: 'rate_limited',
             message: 'Cards are temporarily rate limited. Please try again in a few minutes.'
@@ -93,15 +89,22 @@ export async function handleCard(
     render: CardRenderer,
     extraAnalytics: Record<string, unknown> = {}
 ): Promise<void> {
-    const {username, theme: rawTheme = 'default'} = req.query;
+    const owner = process.env.ACTIVITY_GITHUB_USER;
+    const {username: requestedUser = owner, theme: rawTheme = owner ? 'tokyonight' : 'default'} = req.query;
+    res.setHeader('Cache-Control', 'no-store');
     if (typeof rawTheme !== 'string') {
         res.status(400).send('theme must be a string');
         return;
     }
-    if (typeof username !== 'string') {
-        res.status(400).send('username must be a string');
+    if (typeof requestedUser !== 'string' || !requestedUser) {
+        res.status(400).send('username must be a non-empty string');
         return;
     }
+    if (owner && requestedUser.toLowerCase() !== owner.toLowerCase()) {
+        res.status(400).send('This deployment only serves the configured GitHub profile.');
+        return;
+    }
+    const username = owner || requestedUser;
     const theme = resolveThemeName(rawTheme);
     const override = parseThemeColorOverride(req.query);
     const animation = parseAnimation(req.query.animation);
@@ -117,6 +120,7 @@ export async function handleCard(
             const tokenCount = Math.max(1, getGitHubTokenSlots());
             let attempts = 0;
             let tokenIndex = tokenPoolStartIndex(username, tokenCount);
+            let lastNonRateFailure: unknown;
             // Rotate through the configured slots (wrapping around the pool)
             // until one succeeds or every slot has been tried. Acquisition
             // happens inside the try: a failed App-token mint rotates to the
@@ -131,6 +135,7 @@ export async function handleCard(
                     );
                     res.setHeader('Content-Type', 'image/svg+xml');
                     res.setHeader('Cache-Control', CONST_CACHE_CONTROL);
+                    res.setHeader('Vercel-CDN-Cache-Control', ACTIVITY_CDN_CACHE_CONTROL);
                     res.send(applyAnimation(cardSVG, animation, req.query.duration));
                     // Don't block the response on analytics, but keep the invocation
                     // alive until the calls settle — a bare `void` promise gets
@@ -157,11 +162,10 @@ export async function handleCard(
                         `${getGitHubTokenNameAt(tokenIndex)} failed: ${redactBackingAccount(String(err?.message ?? 'unknown'))}`
                     );
                     if (isRotatableError(err) || err?.isTokenAcquisition === true) {
+                        if (!isRateLimitError(err)) lastNonRateFailure = err;
                         attempts += 1;
                         if (attempts >= tokenCount) {
-                            // Keep the "No more GITHUB_TOKEN" phrasing — classifyError
-                            // maps it to the rate_limited card message.
-                            throw new Error('No more GITHUB_TOKEN can be used (all configured tokens failed)');
+                            throw lastNonRateFailure ?? err;
                         }
                         tokenIndex = (tokenIndex + 1) % tokenCount;
                     } else {
@@ -188,10 +192,8 @@ export async function handleCard(
         // Every error class ships to Axiom — the searchable 30-day history.
         waitUntil(shipErrorRecord(err, eventName, username, errorType));
         res.setHeader('Content-Type', 'image/svg+xml');
-        // Cache errors long enough that repeat views don't re-invoke the function
-        // while we're rate limited (GitHub's GraphQL window is a full hour), but
-        // short enough to recover promptly once the quota resets.
-        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.setHeader('Cache-Control', 'no-store');
+        if (owner) res.status(502);
         res.send(getErrorMsgCard(message, theme));
         // Errors used to be invisible in GA — report them with a type dimension
         // so incidents (rate limits, token scope problems) show up immediately.

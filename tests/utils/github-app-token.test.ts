@@ -6,7 +6,7 @@ import {
     getGitHubAppSlotCount,
     getGitHubAppToken,
     __resetGitHubAppTokenCacheForTests
-} from '../../api/utils/github-app-token';
+} from '../../src/server/github-app-token';
 
 const mock = new MockAdapter(axios);
 

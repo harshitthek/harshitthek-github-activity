@@ -1,5 +1,5 @@
-import {Card} from '../../src/templates/card';
-import {Theme, ThemeMap, resolveThemeName} from '../../src/const/theme';
+import {Card} from '../templates/card';
+import {Theme, ThemeMap, resolveThemeName} from '../const/theme';
 
 const MAX_CHARS_PER_LINE = 40;
 const LINE_HEIGHT = 18;

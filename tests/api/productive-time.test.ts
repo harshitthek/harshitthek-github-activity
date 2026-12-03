@@ -1,10 +1,10 @@
 import handler from '../../api/cards/productive-time';
-import {handleCard} from '../../api/utils/handle-card';
+import {handleCard} from '../../src/server/handle-card';
 import {getProductiveTimeSVGWithThemeName} from '../../src/cards/productive-time-card';
 import {getOwnerType} from '../../src/github-api/owner-type';
 
-jest.mock('../../api/utils/handle-card', () => ({handleCard: jest.fn()}));
-jest.mock('../../api/utils/error-card', () => ({getErrorMsgCard: jest.fn()}));
+jest.mock('../../src/server/handle-card', () => ({handleCard: jest.fn()}));
+jest.mock('../../src/server/error-card', () => ({getErrorMsgCard: jest.fn()}));
 jest.mock('../../src/cards/productive-time-card', () => ({getProductiveTimeSVGWithThemeName: jest.fn()}));
 jest.mock('../../src/github-api/owner-type', () => ({getOwnerType: jest.fn()}));
 

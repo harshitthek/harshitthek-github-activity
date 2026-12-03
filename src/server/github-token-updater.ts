@@ -1,15 +1,16 @@
 import {getGitHubAppSlotCount, getGitHubAppToken} from './github-app-token';
 
 // Returns the env var name a given token index resolves from: GITHUB_TOKEN_<n>
-// when set, with GITHUB_TOKEN as the index-0 fallback. Safe to log — it names
-// the slot, never the token value or the account behind it.
+// when set, with the configured secret name or GITHUB_TOKEN as the index-0 fallback.
+// Safe to log because this is the variable name rather than its value.
 export const getGitHubTokenName = function (index: number): string {
     const tokenName = `GITHUB_TOKEN_${index}`;
     if (process.env[tokenName]) {
         return tokenName;
     }
-    if (index === 0 && process.env.GITHUB_TOKEN) {
-        return 'GITHUB_TOKEN';
+    if (index === 0) {
+        const fallbackName = process.env.ACTIVITY_GITHUB_TOKEN_ENV || 'GITHUB_TOKEN';
+        if (process.env[fallbackName]) return fallbackName;
     }
     return tokenName;
 };
@@ -18,15 +19,14 @@ export const getGitHubToken = function (index: number): string {
     if (isNaN(index)) {
         throw new Error('Token index must be a number');
     }
-    const tokenName = `GITHUB_TOKEN_${index}`;
-    // Fallback to GITHUB_TOKEN for index 0 if specific token not found (optional, but good for backward compat or single token setup)
-    const token = process.env[tokenName] || (index === 0 ? process.env.GITHUB_TOKEN : undefined);
+    const tokenName = getGitHubTokenName(index);
+    const token = process.env[tokenName];
 
     if (!token) {
         throw new Error(`No more GITHUB_TOKEN can be used (Index: ${index})`);
     }
 
-    console.log(`Using token source: ${getGitHubTokenName(index)}`);
+    console.log(`Using token source: ${tokenName}`);
     return token;
 };
 
@@ -35,7 +35,7 @@ export const getGitHubToken = function (index: number): string {
 // the count, matching how rotation walks the pool.
 export const getGitHubTokenCount = function (): number {
     let count = 0;
-    while (process.env[`GITHUB_TOKEN_${count}`] || (count === 0 && process.env.GITHUB_TOKEN)) {
+    while (process.env[getGitHubTokenName(count)]) {
         count += 1;
     }
     return count;

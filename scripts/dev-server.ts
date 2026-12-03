@@ -17,6 +17,8 @@ import reposPerLanguageHandler from '../api/cards/repos-per-language';
 import mostCommitLanguageHandler from '../api/cards/most-commit-language';
 import statsHandler from '../api/cards/stats';
 import productiveTimeHandler from '../api/cards/productive-time';
+import streakHandler from '../api/cards/streak';
+import trophiesHandler from '../api/cards/trophies';
 import {parseAnimation, applyAnimation} from '../src/utils/animation';
 import {resolveTimeZoneQuery} from './time-zone-query';
 import {renderMockCard} from './mock-cards';
@@ -28,7 +30,9 @@ const routes: Record<string, RouteHandler> = {
     '/api/cards/repos-per-language': reposPerLanguageHandler,
     '/api/cards/most-commit-language': mostCommitLanguageHandler,
     '/api/cards/stats': statsHandler,
-    '/api/cards/productive-time': productiveTimeHandler
+    '/api/cards/productive-time': productiveTimeHandler,
+    '/api/cards/streak': streakHandler,
+    '/api/cards/trophies': trophiesHandler
 };
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -232,7 +236,7 @@ const server = http.createServer(async (rawReq, rawRes) => {
 
         // Mock mode: render from fixtures without touching GitHub, then apply the
         // same animation the real send path would.
-        if (isMock(query)) {
+        if (isMock(query) && handler !== streakHandler && handler !== trophiesHandler) {
             const card = url.pathname.replace('/api/cards/', '');
             const parsed = Number(query.utcOffset);
             const utcOffset = Number.isFinite(parsed) ? Math.min(14, Math.max(-12, parsed)) : 0;

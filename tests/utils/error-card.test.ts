@@ -1,4 +1,4 @@
-import {getErrorMsgCard} from '../../api/utils/error-card';
+import {getErrorMsgCard} from '../../src/server/error-card';
 import {resolveThemeName, FALLBACK_THEME_NAME, ThemeMap} from '../../src/const/theme';
 
 describe('resolveThemeName', () => {

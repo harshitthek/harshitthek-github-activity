@@ -38,7 +38,7 @@ export class Card {
         }`
         );
         // All visible content lives inside a transform-less wrapper group. A per-request
-        // animation (injected as a <style> block; see api/utils/handle-card.ts) targets
+        // animation (injected as a <style> block; see src/server/handle-card.ts) targets
         // the individual content atoms (`.gpsc-item`, each with a `--gpsc-i` index) and
         // the chart classes, leaving the background rect (a direct `<rect>` child)
         // untouched so it shows immediately.
