@@ -4,7 +4,8 @@ import {
     runWithCacheStats,
     jitteredSeconds,
     isKvHealthy,
-    resetKvHealthForTests
+    resetKvHealthForTests,
+    setMemoryCacheForTests
 } from '../../src/utils/data-cache';
 
 const KV_URL = 'https://fake-kv.upstash.io';
@@ -405,5 +406,28 @@ describe('runWithRequestClock', () => {
                 expect(requestStartedAt()).toBe(first); // second rotation attempt: same clock
             });
         });
+    });
+});
+
+describe('in-memory cache fallback', () => {
+    beforeEach(() => {
+        delete process.env.KV_REST_API_URL;
+        delete process.env.KV_REST_API_TOKEN;
+        setMemoryCacheForTests(true);
+    });
+
+    afterEach(() => {
+        setMemoryCacheForTests(false);
+    });
+
+    it('serves fresh hits and rescues stale entries when KV is absent', async () => {
+        const fetcher = jest.fn().mockResolvedValueOnce('cached').mockRejectedValueOnce(new Error('upstream timeout'));
+        await expect(withDataCache('mem-k', fetcher, {freshSeconds: 60})).resolves.toBe('cached');
+        await expect(withDataCache('mem-k', fetcher, {freshSeconds: 60})).resolves.toBe('cached');
+        expect(fetcher).toHaveBeenCalledTimes(1);
+
+        // Freshness window of 0s forces a re-fetch; failure falls back to cached copy.
+        await expect(withDataCache('mem-k', fetcher, {freshSeconds: 0})).resolves.toBe('cached');
+        expect(fetcher).toHaveBeenCalledTimes(2);
     });
 });

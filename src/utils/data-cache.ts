@@ -320,6 +320,41 @@ export async function kvSetFlag(key: string, ttlSeconds: number): Promise<void> 
 // many requests per instance) share one lookup+fetch instead of stampeding.
 const inflight = new Map<string, Promise<unknown>>();
 
+// Bounded in-memory fallback when Upstash KV is not configured on Vercel:
+// keeps warm lambda instances from re-hitting GitHub across themes/queries
+// and preserves stale rescue on upstream errors/timeouts.
+const MEMORY_CACHE_MAX_ENTRIES = 200;
+const memoryCache = new Map<string, Envelope<unknown>>();
+let memoryCacheInTests = false;
+
+function isMemoryCacheEnabled(): boolean {
+    return !process.env.JEST_WORKER_ID || memoryCacheInTests;
+}
+
+export function setMemoryCacheForTests(enabled: boolean): void {
+    memoryCacheInTests = enabled;
+    memoryCache.clear();
+}
+
+function memoryGet<T>(key: string, retentionSeconds: number): KvReadResult<T> {
+    const entry = memoryCache.get(key) as Envelope<T> | undefined;
+    if (!entry) return {kind: 'miss'};
+    if (Date.now() - entry.at >= retentionSeconds * 1000) {
+        memoryCache.delete(key);
+        return {kind: 'miss'};
+    }
+    return {kind: 'hit', envelope: entry};
+}
+
+function memorySet<T>(key: string, envelope: Envelope<T>): void {
+    if (memoryCache.has(key)) memoryCache.delete(key);
+    else if (memoryCache.size >= MEMORY_CACHE_MAX_ENTRIES) {
+        const oldest = memoryCache.keys().next().value;
+        if (oldest !== undefined) memoryCache.delete(oldest);
+    }
+    memoryCache.set(key, envelope);
+}
+
 /**
  * Returns cached data for `key` when fresh; otherwise runs `fetcher` and
  * caches the result. When `fetcher` fails (e.g. GitHub rate limit) and a stale
@@ -360,7 +395,27 @@ async function withDataCacheUncoalesced<T>(
     const freshSeconds = opts.freshSeconds ?? FRESH_SECONDS_DEFAULT;
     const retentionSeconds = opts.retentionSeconds ?? RETENTION_SECONDS_DEFAULT;
 
-    if (!kvConfigured()) return fetcher();
+    if (!kvConfigured()) {
+        if (!isMemoryCacheEnabled()) return fetcher();
+        const cached = memoryGet<T>(key, retentionSeconds);
+        if (cached.kind === 'hit' && Date.now() - cached.envelope.at < freshSeconds * 1000) {
+            recordCacheOutcome('fresh');
+            return cached.envelope.data;
+        }
+        try {
+            const data = await fetcher();
+            memorySet(key, {at: Date.now(), data});
+            recordCacheOutcome('miss');
+            return data;
+        } catch (err) {
+            if (cached.kind === 'hit') {
+                recordCacheOutcome('stale');
+                console.log(`data-cache: serving stale ${key} after fetch error: ${(err as Error)?.message}`);
+                return cached.envelope.data;
+            }
+            throw err;
+        }
+    }
     // Breaker open: skip KV I/O entirely so an outage doesn't cost a timeout
     // per key. Callers keep working straight against GitHub.
     if (!isKvHealthy()) {

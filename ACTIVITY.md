@@ -18,7 +18,7 @@ All six cards use Tokyo Night by default on the configured deployment. To change
 - `ACTIVITY_GITHUB_USER=harshitthek` restricts the deployed endpoints to this profile.
 - `GITHUB_TOKEN` authenticates GitHub API requests. Add it as a sensitive production variable. Use a dedicated credential that can read public data and has zero access to private repositories.
 - If the secret has a different name, set `ACTIVITY_GITHUB_TOKEN_ENV` to that name. This deployment uses `GitHubActivityCards`. Store the token value in the named secret.
-- `ACTIVITY_CACHE_SECONDS` sets the Vercel cache to 60–3600 seconds. The default is 300. The downstream cache header requests 60 seconds. GitHub's contribution indexing and image proxy can add delay.
+- `ACTIVITY_CACHE_SECONDS` sets the Vercel cache to 60–86400 seconds. The default is 1800, with 24-hour `stale-while-revalidate` and `stale-if-error` CDN fallback. The downstream cache header requests 60 seconds. GitHub's contribution indexing and image proxy can add delay.
 
 ## Upstream source
 
