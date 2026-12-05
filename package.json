@@ -45,7 +45,7 @@
         "@types/node": "^26.1.2",
         "@typescript-eslint/eslint-plugin": "^7.0.0",
         "@typescript-eslint/parser": "^7.0.0",
-        "@vercel/ncc": "^0.38.4",
+        "@vercel/ncc": "^0.45.0",
         "@vercel/node": "^2.3.0",
         "axios-mock-adapter": "^1.18.2",
         "babel-jest": "^29.7.0",
