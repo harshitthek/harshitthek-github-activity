@@ -68,7 +68,10 @@ describe('personal GitHub activity endpoints', () => {
         expect(svg.documentElement.textContent).toContain('Current Streak');
         expect(svg.documentElement.textContent).toContain('Present');
         expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'public, max-age=60, must-revalidate');
-        expect(res.setHeader).toHaveBeenCalledWith('Vercel-CDN-Cache-Control', expect.stringContaining('s-maxage='));
+        expect(res.setHeader).toHaveBeenCalledWith(
+            'Vercel-CDN-Cache-Control',
+            expect.stringContaining('stale-while-revalidate=86400')
+        );
     });
 
     it('renders a single trophy row using only public repositories in the query', async () => {

@@ -1,10 +1,12 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
+import {ACTIVITY_CACHE_SECONDS} from '../../src/const/cache';
 import {resolveTheme} from '../../src/const/theme';
 import {fetchActivityUser} from '../../src/github-api/activity-graphql';
 import {Card} from '../../src/trophy-upstream/card';
 import {COLORS} from '../../src/trophy-upstream/theme';
 import {GitHubUserAll, UserInfo} from '../../src/trophy-upstream/user_info';
 import {handleCard} from '../../src/server/handle-card';
+import {withDataCache} from '../../src/utils/data-cache';
 
 // Adapted from ryo-ma/github-profile-trophy. Repository data is limited to public repos.
 const TROPHY_QUERY = `query ActivityTrophies($login: String!) {
@@ -44,7 +46,11 @@ function limit(input: unknown, fallback: number) {
 
 export default (req: VercelRequest, res: VercelResponse) =>
     handleCard(req, res, 'trophies_card', async (username, theme, override, token) => {
-        const data = await fetchActivityUser<GitHubUserAll>(token, TROPHY_QUERY, {login: username});
+        const data = await withDataCache(
+            `activity:trophies:${username.toLowerCase()}`,
+            () => fetchActivityUser<GitHubUserAll>(token, TROPHY_QUERY, {login: username}),
+            {freshSeconds: ACTIVITY_CACHE_SECONDS}
+        );
         const colors = resolveTheme(theme, override);
         const base = COLORS[theme] || COLORS.tokyonight;
         return new Card(

@@ -5,9 +5,9 @@
     "main": "lib/app.js",
     "scripts": {
         "build": "tsc",
-        "format": "prettier --write '**/*.ts'",
-        "format-check": "prettier --check '**/*.ts'",
-        "lint": "eslint '**/*.ts'",
+        "format": "prettier --write \"**/*.ts\"",
+        "format-check": "prettier --check \"**/*.ts\"",
+        "lint": "eslint \"**/*.ts\"",
         "package": "ncc build --source-map --license licenses.txt",
         "test": "jest --passWithNoTests --reporters=default --reporters=jest-junit --coverage",
         "test:unit": "jest --passWithNoTests",

@@ -47,12 +47,12 @@ const fetcher = (token: string, variables: any) => {
       query ProductiveTime($login: String!,$userId: ID!,$until: GitTimestamp!,$since: GitTimestamp!,$from: DateTime!,$to: DateTime!) {
         user(login: $login) {
           contributionsCollection(from: $from, to: $to){
-            commitContributionsByRepository(maxRepositories:50) {
+            commitContributionsByRepository(maxRepositories:20) {
               repository {
                 defaultBranchRef {
                   target {
                     ... on Commit {
-                      history(first: 50,since: $since,until: $until,author:{id:$userId}) {
+                      history(first: 25,since: $since,until: $until,author:{id:$userId}) {
                         edges {
                           node {
                             authoredDate
@@ -94,17 +94,23 @@ export async function getProductiveTime(
     // serves every exclude_repos combination.
     // v5: grouped-by-repo payload (v4 was a flat date array, v3 had the window).
     const repoGroups = await withDataCache(`v5:pt:${username.toLowerCase()}`, async () => {
-        const userIdResponse = await userIdFetcher(token, {
-            login: username
-        });
+        const userId = await withDataCache(
+            `v1:uid:${username.toLowerCase()}`,
+            async () => {
+                const userIdResponse = await userIdFetcher(token, {
+                    login: username
+                });
 
-        // assertNoGraphQLErrors flags rate-limit errors (isRateLimit), which
-        // handleCard's token rotation keys on. A plain `throw Error(message)`
-        // here made the first rate-limited token fatal: productive-time showed
-        // the error card while every other card rotated to a healthy token.
-        assertNoGraphQLErrors(userIdResponse, 'GetProductiveTime failed');
+                // assertNoGraphQLErrors flags rate-limit errors (isRateLimit), which
+                // handleCard's token rotation keys on. A plain `throw Error(message)`
+                // here made the first rate-limited token fatal: productive-time showed
+                // the error card while every other card rotated to a healthy token.
+                assertNoGraphQLErrors(userIdResponse, 'GetProductiveTime failed');
+                return userIdResponse.data.data.user.id as string;
+            },
+            {freshSeconds: 86_400}
+        );
 
-        const userId = userIdResponse.data.data.user.id;
         const res = await fetcher(token, {
             login: username,
             userId: userId,
