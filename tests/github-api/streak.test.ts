@@ -1,4 +1,4 @@
-import {getStreakStats} from '../../src/github-api/streak';
+import {fetchPublicContributionDays, getStreakStats, parseContributionCalendarHtml} from '../../src/github-api/streak';
 
 describe('daily contribution streak', () => {
     const days = [
@@ -39,5 +39,35 @@ describe('daily contribution streak', () => {
             currentRange: null,
             longestRange: null
         });
+    });
+});
+
+describe('public contributions HTML parser', () => {
+    const sampleHtml = `
+<table>
+  <tr>
+    <td data-date="2025-12-31" id="c-0" data-level="1" class="ContributionCalendar-day"></td>
+    <tool-tip for="c-0">4 contributions on December 31st.</tool-tip>
+    <td data-date="2026-12-03" id="c-1" data-level="1" class="ContributionCalendar-day"></td>
+    <tool-tip for="c-1">1 contribution on December 3rd.</tool-tip>
+    <td data-date="2026-12-04" id="c-2" data-level="0" class="ContributionCalendar-day"></td>
+    <tool-tip for="c-2">No contributions on December 4th.</tool-tip>
+    <td data-date="2026-12-05" id="c-3" data-level="4" class="ContributionCalendar-day"></td>
+    <tool-tip for="c-3">1,024 contributions on December 5th.</tool-tip>
+  </tr>
+</table>`;
+
+    it('parses daily counts for the requested year including comma-formatted totals', () => {
+        expect(parseContributionCalendarHtml(sampleHtml, 2026)).toEqual([
+            {date: '2026-12-03', contributionCount: 1},
+            {date: '2026-12-04', contributionCount: 0},
+            {date: '2026-12-05', contributionCount: 1024}
+        ]);
+    });
+
+    it('returns null when public calendar fetch fails', async () => {
+        const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValueOnce({ok: false} as Response);
+        await expect(fetchPublicContributionDays('harshitthek', 2026, '2026-12-05')).resolves.toBeNull();
+        fetchSpy.mockRestore();
     });
 });
